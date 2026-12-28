@@ -14,7 +14,12 @@ function normalizeOrigin(value) {
 }
 
 const allowedOrigins = new Set(
-  [env.CLIENT_URL, ...env.CORS_ORIGINS.split(',')]
+  [
+    'https://crm-client-nexzivo1.vercel.app',
+    'http://localhost:5173',
+    env.CLIENT_URL,
+    ...env.CORS_ORIGINS.split(','),
+  ]
     .map(normalizeOrigin)
     .filter(Boolean)
 );
