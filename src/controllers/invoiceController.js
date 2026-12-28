@@ -1,6 +1,7 @@
 import Invoice from '../models/Invoice.js';
 import { generateNextNumber } from '../services/numberingService.js';
 import { logAudit } from '../services/auditService.js';
+import { env } from '../config/env.js';
 
 export const getInvoices = async (req, res) => {
   try {
@@ -354,7 +355,7 @@ export const sendInvoiceEmailHandler = async (req, res) => {
       totalAmount: invoice.totalAmount,
       balance: invoice.balance,
       dueDate: invoice.dueDate,
-      viewUrl: `${process.env.CLIENT_URL || 'http://localhost:5173'}/invoices`
+      viewUrl: `${env.CLIENT_URL}/invoices`
     });
 
     await logAudit({

@@ -15,7 +15,7 @@ const getDaysRemaining = (expiryDate) => {
 
 export const initCronJobs = () => {
   // Run every day at 8:00 AM
-  cron.schedule('0 8 * * *', async () => {
+  const domainExpiryTask = cron.schedule('0 8 * * *', async () => {
     console.log('[CRON] Running daily domain expiry check...');
     try {
       const domains = await Domain.find({ status: { $ne: 'Expired' }, deletedAt: null }).populate('responsibleEmployee', 'name email');
@@ -80,4 +80,5 @@ export const initCronJobs = () => {
   });
 
   console.log('[CRON] Domain Expiry Scheduler initialized.');
+  return [domainExpiryTask];
 };

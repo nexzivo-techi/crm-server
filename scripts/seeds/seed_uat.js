@@ -1,24 +1,26 @@
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-import path from 'path';
+import { env } from '../../src/config/env.js';
+import { connectDB } from '../../src/config/database.js';
 
-import Lead from './src/models/Lead.js';
-import Client from './src/models/Client.js';
-import Quotation from './src/models/Quotation.js';
-import Project from './src/models/Project.js';
-import Invoice from './src/models/Invoice.js';
-import Payment from './src/models/Payment.js';
-import Ticket from './src/models/Ticket.js';
-import AMC from './src/models/AMC.js';
-import Domain from './src/models/Domain.js';
-import { generateNextNumber } from './src/services/numberingService.js';
-
-dotenv.config({ path: path.join(process.cwd(), '.env') });
+import Lead from '../../src/models/Lead.js';
+import Client from '../../src/models/Client.js';
+import Quotation from '../../src/models/Quotation.js';
+import Project from '../../src/models/Project.js';
+import Invoice from '../../src/models/Invoice.js';
+import Payment from '../../src/models/Payment.js';
+import Ticket from '../../src/models/Ticket.js';
+import AMC from '../../src/models/AMC.js';
+import Domain from '../../src/models/Domain.js';
+import { generateNextNumber } from '../../src/services/numberingService.js';
 
 async function runMasterFlowUAT() {
   try {
-    console.log('Connecting to MongoDB Atlas...');
-    await mongoose.connect(process.env.MONGODB_URI);
+    if (env.NODE_ENV !== 'test' || !env.TEST_MONGODB_URI) {
+      throw new Error('Run UAT seeding with NODE_ENV=test and a disposable TEST_MONGODB_URI.');
+    }
+
+    console.log('Connecting to the configured UAT database...');
+    await connectDB(env.TEST_MONGODB_URI);
     console.log('✅ Connected to DB');
     
     console.log('--- STARTING MASTER BUSINESS LIFECYCLE UAT SEED ---');
@@ -159,10 +161,11 @@ async function runMasterFlowUAT() {
     console.log('\n===============================================================');
     console.log('🎉 MASTER BUSINESS LIFECYCLE UAT PASSED 100% SUCCESSFULLY!');
     console.log('===============================================================\n');
-    process.exit(0);
   } catch (error) {
     console.error('❌ UAT Execution Error:', error);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
   }
 }
 

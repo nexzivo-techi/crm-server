@@ -1,19 +1,25 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { env } from '../config/env.js';
 
 export const protect = async (req, res, next) => {
   let token;
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretjwtkey_12345');
+      if (!env.JWT_SECRET) {
+        return next(new Error('JWT_SECRET is not configured.'));
+      }
+      const decoded = jwt.verify(token, env.JWT_SECRET);
       req.user = await User.findById(decoded.id).select('-password').populate('role');
       if (!req.user) {
         return res.status(401).json({ success: false, message: 'Not authorized, user not found' });
       }
       return next();
     } catch (error) {
-      console.log(`[Auth] JWT Verification Failed: ${error.message}`);
+      if (env.NODE_ENV === 'development') {
+        console.warn(`[Auth] JWT verification failed: ${error.name}`);
+      }
       return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
     }
   }

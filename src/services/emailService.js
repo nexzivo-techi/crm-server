@@ -1,3 +1,5 @@
+import { env } from '../config/env.js';
+
 /**
  * Email Dispatch Service
  * Handles transactional email notifications and invoice dispatches.
@@ -13,10 +15,9 @@ export const sendInvoiceEmail = async ({
   dueDate,
   viewUrl
 }) => {
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpPort = process.env.SMTP_PORT;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASSWORD;
+  const smtpHost = env.SMTP_HOST;
+  const smtpUser = env.SMTP_USER;
+  const smtpPass = env.SMTP_PASSWORD;
 
   // Validation
   if (!to) {
@@ -30,7 +31,7 @@ export const sendInvoiceEmail = async ({
       success: false,
       dispatched: false,
       reason: 'SMTP_NOT_CONFIGURED',
-      message: 'SMTP credentials (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD) are not configured in server .env. Email queued/logged.',
+      message: 'SMTP credentials are not configured. Email was not dispatched.',
       preview: {
         to,
         subject: `Invoice #${invoiceNumber} from Nezxivo Technologies Pvt Ltd`,

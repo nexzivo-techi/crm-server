@@ -3,10 +3,15 @@ import Role from '../models/Role.js';
 import Session from '../models/Session.js';
 import AuditLog from '../models/AuditLog.js';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'supersecretjwtkey_12345', {
-    expiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  if (!env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is not configured.');
+  }
+
+  return jwt.sign({ id }, env.JWT_SECRET, {
+    expiresIn: env.JWT_EXPIRES_IN,
   });
 };
 

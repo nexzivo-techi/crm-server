@@ -1,10 +1,12 @@
 import mongoose from 'mongoose';
-export const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/nezxivo_crm');
-    console.log('MongoDB Connected: ' + conn.connection.host);
-  } catch (error) {
-    console.error('Error: ' + error.message);
-    process.exit(1);
+import { env } from './env.js';
+
+export async function connectDB(uri = env.MONGODB_URI) {
+  if (!uri) {
+    throw new Error('MONGODB_URI is required to connect to the database.');
   }
-};
+
+  const connection = await mongoose.connect(uri, { family: 4 });
+  console.log(`MongoDB connected (${connection.connection.host}).`);
+  return connection;
+}
