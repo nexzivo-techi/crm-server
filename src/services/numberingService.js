@@ -2,6 +2,7 @@ import Numbering from '../models/Numbering.js';
 
 export const DEFAULT_PREFIXES = {
   LEAD: 'NZ-LEAD-',
+  STUDENT: 'NZ-STU-',
   CLIENT: 'NZ-CLIENT-',
   PROJECT: 'NZ-PROJ-',
   DOMAIN: 'NZ-DOM-',

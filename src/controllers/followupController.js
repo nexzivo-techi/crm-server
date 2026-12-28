@@ -2,7 +2,8 @@ import FollowUp from '../models/FollowUp.js';
 export const getFollowUps = async (req, res) => {
   try {
     const data = await FollowUp.find({ deletedAt: null })
-      .populate('leadId', 'name company email phone')
+      .populate('leadId', 'leadId contactName companyName name company email phone')
+      .populate('studentId', 'studentId studentName collegeName projectTitle email phone')
       .populate('clientId', 'companyName name email')
       .populate('assignedEmployee', 'name email')
       .sort({ followUpDate: 1 });

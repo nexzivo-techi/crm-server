@@ -8,6 +8,7 @@ import Website from '../models/Website.js';
 import Invoice from '../models/Invoice.js';
 import Quotation from '../models/Quotation.js';
 import Employee from '../models/Employee.js';
+import StudentLead from '../models/StudentLead.js';
 
 export const globalSearch = async (req, res) => {
   try {
@@ -18,9 +19,10 @@ export const globalSearch = async (req, res) => {
 
     const regex = new RegExp(q.trim(), 'i');
 
-    const [clients, leads, projects, tasks, tickets, domains, websites, invoices, quotations, employees] = await Promise.all([
+    const [clients, leads, students, projects, tasks, tickets, domains, websites, invoices, quotations, employees] = await Promise.all([
       Client.find({ $or: [{ companyName: regex }, { clientId: regex }, { email: regex }], deletedAt: null }).limit(5),
       Lead.find({ $or: [{ companyName: regex }, { contactName: regex }, { leadId: regex }], deletedAt: null }).limit(5),
+      StudentLead.find({ $or: [{ studentName: regex }, { collegeName: regex }, { projectTitle: regex }, { studentId: regex }], deletedAt: null }).limit(5),
       Project.find({ $or: [{ projectName: regex }, { projectId: regex }], deletedAt: null }).limit(5),
       Task.find({ $or: [{ taskName: regex }, { taskId: regex }], deletedAt: null }).limit(5),
       Ticket.find({ $or: [{ subject: regex }, { ticketId: regex }], deletedAt: null }).limit(5),
@@ -34,6 +36,7 @@ export const globalSearch = async (req, res) => {
     const results = [
       ...clients.map(c => ({ type: 'Client', id: c._id, title: c.companyName, subtitle: c.clientId, link: `/clients/${c._id}` })),
       ...leads.map(l => ({ type: 'Lead', id: l._id, title: l.companyName, subtitle: l.contactName, link: `/crm/leads` })),
+      ...students.map(s => ({ type: 'Student', id: s._id, title: s.studentName, subtitle: `${s.studentId}${s.projectTitle ? ` • ${s.projectTitle}` : ''}`, link: `/crm/students` })),
       ...projects.map(p => ({ type: 'Project', id: p._id, title: p.projectName, subtitle: p.projectId, link: `/projects/${p._id}` })),
       ...tasks.map(t => ({ type: 'Task', id: t._id, title: t.taskName, subtitle: t.status, link: `/tasks` })),
       ...tickets.map(tk => ({ type: 'Ticket', id: tk._id, title: tk.subject, subtitle: tk.ticketId, link: `/support/tickets` })),

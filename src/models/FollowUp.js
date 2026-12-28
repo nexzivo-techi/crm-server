@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 const followUpSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Company' },
-  leadId: { type: mongoose.Schema.Types.ObjectId, ref: 'Lead', required: true },
+  leadId: { type: mongoose.Schema.Types.ObjectId, ref: 'Lead' },
+  studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentLead' },
   clientId: { type: mongoose.Schema.Types.ObjectId, ref: 'Client' },
   followUpDate: { type: Date, required: true },
   followUpTime: { type: String },
