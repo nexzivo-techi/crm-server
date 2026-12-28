@@ -1,4 +1,5 @@
 import Project from '../models/Project.js';
+import StudentLead from '../models/StudentLead.js';
 import Client from '../models/Client.js';
 import Task from '../models/Task.js';
 import Milestone from '../models/Milestone.js';
@@ -221,8 +222,20 @@ export const getProject360 = async (req, res) => {
 export const createProject = async (req, res) => {
   try {
     const projectId = await generateNextNumber('PROJECT');
+    const projectPayload = { ...req.body };
+    for (const field of [
+      'studentLeadId',
+      'projectStatus',
+      'projectStartedAt',
+      'projectCompletedAt',
+      'projectCompletedBy',
+      'projectCompletionRemarks',
+      'projectStatusHistory'
+    ]) {
+      delete projectPayload[field];
+    }
     const data = await Project.create({
-      ...req.body,
+      ...projectPayload,
       projectId,
       createdBy: req.user?._id
     });
@@ -267,11 +280,74 @@ export const updateProject = async (req, res) => {
     const old = await Project.findById(req.params.id);
     if (!old) return res.status(404).json({ success: false, message: 'Project not found' });
 
-    const data = await Project.findByIdAndUpdate(
-      req.params.id,
-      { ...req.body, updatedBy: req.user?._id },
-      { new: true, runValidators: true }
-    );
+    const updateFields = { ...req.body, updatedBy: req.user?._id };
+    delete updateFields.projectStatus;
+    delete updateFields.projectStatusHistory;
+    delete updateFields.projectStartedAt;
+    delete updateFields.projectCompletedAt;
+    delete updateFields.projectCompletedBy;
+    delete updateFields.projectCompletionRemarks;
+    delete updateFields.studentLeadId;
+    const update = { $set: updateFields };
+    const linkedStudent = await StudentLead.findOne({
+      $or: [
+        { assignedProject: old._id },
+        ...(old.studentLeadId ? [{ _id: old.studentLeadId }] : [])
+      ],
+      deletedAt: null
+    });
+
+    if (linkedStudent && req.body.status) {
+      if (req.body.status === 'Completed' && req.body.projectCompletionRemarks !== undefined &&
+        (typeof req.body.projectCompletionRemarks !== 'string' || req.body.projectCompletionRemarks.length > 1000)) {
+        return res.status(400).json({ success: false, message: 'Completion remarks must be text with a maximum length of 1000 characters' });
+      }
+      const statusMap = {
+        Planning: 'Pending',
+        Active: 'Working',
+        'On Hold': 'Working',
+        Delayed: 'Working',
+        Testing: 'Working',
+        'Ready for Deployment': 'Working',
+        Completed: 'Finished'
+      };
+      const nextProjectStatus = statusMap[req.body.status];
+      const currentProjectStatus = old.projectStatus || (
+        old.status === 'Completed' ? 'Finished' : old.status === 'Planning' ? 'Pending' : 'Working'
+      );
+      if (nextProjectStatus && currentProjectStatus !== nextProjectStatus) {
+        const now = new Date();
+        update.$set.projectStatus = nextProjectStatus;
+        if (nextProjectStatus === 'Working') {
+          update.$set.projectStartedAt = old.projectStartedAt || now;
+          update.$set.startDate = old.startDate || now;
+        }
+        if (nextProjectStatus === 'Finished') {
+          update.$set.projectCompletedAt = now;
+          update.$set.projectCompletedBy = req.user?._id;
+          update.$set.projectCompletionRemarks = String(req.body.projectCompletionRemarks || '').trim();
+          update.$set.actualEndDate = now;
+        } else {
+          update.$unset = {
+            projectCompletedAt: 1,
+            projectCompletedBy: 1,
+            projectCompletionRemarks: 1,
+            actualEndDate: 1
+          };
+        }
+        update.$push = {
+          projectStatusHistory: {
+            previousStatus: currentProjectStatus,
+            newStatus: nextProjectStatus,
+            remarks: String(req.body.projectCompletionRemarks || '').trim(),
+            updatedBy: req.user?._id,
+            updatedAt: now
+          }
+        };
+      }
+    }
+
+    const data = await Project.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
 
     await logAudit({
       userId: req.user?._id,
@@ -285,6 +361,9 @@ export const updateProject = async (req, res) => {
 
     res.json({ success: true, data });
   } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ success: false, message: 'Invalid project update', errors: error.message });
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 };

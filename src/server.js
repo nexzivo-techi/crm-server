@@ -48,6 +48,8 @@ import timeentryRoutes from './routes/timeentryRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import websiteRoutes from './routes/websiteRoutes.js';
 import workflowRoutes from './routes/workflowRoutes.js';
+import { getStudentStats, exportStudentLeads } from './controllers/studentController.js';
+import { protect, authorize } from './middleware/auth.js';
 
 dotenv.config();
 
@@ -94,7 +96,12 @@ app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/roles', roleRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/settings', settingRoutes);
+app.get('/api/v1/students/stats', protect, authorize('Lead', 'Read'), getStudentStats);
+app.get('/api/v1/students/export', protect, authorize('Lead', 'Read'), exportStudentLeads);
 app.use('/api/v1/students', studentRoutes);
+app.get('/api/students/stats', protect, authorize('Lead', 'Read'), getStudentStats);
+app.get('/api/students/export', protect, authorize('Lead', 'Read'), exportStudentLeads);
+app.use('/api/students', studentRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/tickets', ticketRoutes);
 app.use('/api/v1/timeentrys', timeentryRoutes);
