@@ -36,6 +36,19 @@ Optional:
 
 Do not commit `.env`. Values in `.env.example` are placeholders. Rotate any credentials that were previously stored in tracked source files.
 
+## Production deployment settings
+
+Set these in Render:
+
+- `CLIENT_URL=https://crm-client-nexzivo1.vercel.app`
+- `CORS_ORIGINS=http://localhost:5173` (comma-separate any other allowed frontend origins)
+
+Set this in Vercel for the client project:
+
+- `VITE_API_URL=https://crm-server-i0nz.onrender.com/api/v1`
+
+The API uses bearer tokens in the `Authorization` header, not cookie-based authentication, so CORS credentials are disabled. After changing hosting environment variables, redeploy the relevant service.
+
 ## Seeds and maintenance
 
 - `npm run seed:admin`: creates or updates the admin specified by `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
@@ -46,6 +59,7 @@ Do not commit `.env`. Values in `.env.example` are placeholders. Rotate any cred
 ## Tests
 
 - `npm test`: Jest tests that do not require a database.
+- `npm run test:cors`: locally starts the Express app and checks CORS behavior; set `CORS_TEST_BASE_URL` to an API base URL such as `https://example.onrender.com/api/v1` to test a deployed backend.
 - `npm run test:email`: email-dispatch smoke check (no real SMTP send is implemented by the current service).
 
 Database-mutating scripts under `tests/integration/` and `tests/e2e/` require `NODE_ENV=test` and a distinct `TEST_MONGODB_URI`. They are manual checks and are not run by the production start command. Never point them at production data.

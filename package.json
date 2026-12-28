@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:cors": "node scripts/test-cors.js",
     "test:email": "node tests/integration/test_email_dispatch.js",
     "seed:admin": "node scripts/seeds/seed_admin.js",
     "seed:uat": "node scripts/seeds/seed_uat.js"
